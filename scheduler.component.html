@@ -1,0 +1,195 @@
+<p>scheduler works!</p>
+
+
+<!-- exam-schedule-manager.component.html -->
+<div class="container">
+  <div class="header">
+    <h1>Exam Schedule Manager</h1>
+    <p>Import data → View exams → Generate schedule → Detect conflicts → Visualize grid</p>
+  </div>
+
+  <!-- Control Panel -->
+  <div class="control-panel">
+    <div class="button-group">
+      <label class="file-input-label">
+        <input type="file" accept=".csv" (change)="onFileSelected($event)" style="display: none;">
+        <span class="btn btn-primary">📥 Upload Excel File</span>
+      </label>
+      <button class="btn btn-secondary" (click)="downloadSampleCSV()">📋 Download Sample</button>
+      <button class="btn btn-success" (click)="generateExamSchedule()" [disabled]="!dataImported">
+        🔄 Generate Schedule
+      </button>
+      <button class="btn btn-warning" (click)="detectConflicts()" [disabled]="!scheduleGenerated">
+        ⚠️ Detect Conflicts
+      </button>
+      <button class="btn btn-info" (click)="downloadScheduleCSV()" [disabled]="!scheduleGenerated">
+        📊 Download Schedule
+      </button>
+    </div>
+  </div>
+
+  <!-- Status Section -->
+  <div class="status-section">
+    <div class="status-card">
+      <h3>Data Status</h3>
+      <p><strong>Exams Imported:</strong> {{ exams.length }}</p>
+      <p [ngClass]="{'text-success': dataImported, 'text-danger': !dataImported}">
+        {{ dataImported ? '✓ Data Ready' : '✗ No Data' }}
+      </p>
+    </div>
+    <div class="status-card">
+      <h3>Schedule Status</h3>
+      <p><strong>Schedule Generated:</strong> {{ generatedSchedule.length }}</p>
+      <p [ngClass]="{'text-success': scheduleGenerated, 'text-danger': !scheduleGenerated}">
+        {{ scheduleGenerated ? '✓ Schedule Ready' : '✗ Not Generated' }}
+      </p>
+    </div>
+    <div class="status-card">
+      <h3>Conflict Status</h3>
+      <p><strong>Conflicts Found:</strong> {{ conflicts.length }}</p>
+      <p [ngClass]="{'text-success': conflictsDetected && conflicts.length === 0, 'text-warning': conflicts.length > 0, 'text-muted': !conflictsDetected}">
+        {{ !conflictsDetected ? '— Not Checked' : conflicts.length === 0 ? '✓ No Conflicts' : '⚠️ Conflicts Found' }}
+      </p>
+    </div>
+    <div class="status-card">
+      <h3>System Configuration</h3>
+      <p><strong>Total Rooms:</strong> 81</p>
+      <p><strong>Days:</strong> 3 | <strong>Time Slots:</strong> 8</p>
+    </div>
+  </div>
+
+  <!-- Conflicts Report -->
+  <div class="section conflict-section" *ngIf="conflictsDetected && conflicts.length > 0">
+    <div class="section-header">
+      <h2>⚠️ Conflict Detection Report ({{ conflicts.length }})</h2>
+      <button class="btn btn-small btn-danger" (click)="downloadConflictsCSV()">
+        📥 Download Conflicts Report
+      </button>
+    </div>
+    
+    <div class="conflict-cards">
+      <div class="conflict-card" *ngFor="let conflict of conflicts; let i = index">
+        <div class="conflict-badge" [style.background-color]="getConflictBadgeColor(conflict.type)">
+          {{ conflict.type }}
+        </div>
+        <div class="conflict-content">
+          <h4>Conflict #{{ i + 1 }}</h4>
+          <p class="conflict-details"><strong>Issue:</strong> {{ conflict.details }}</p>
+          <p><strong>Time Slot:</strong> {{ conflict.timeSlot }}</p>
+          <p><strong>Affected Courses:</strong> {{ conflict.courses.join(', ') }}</p>
+          <p *ngIf="conflict.instructor"><strong>Instructor:</strong> {{ conflict.instructor }}</p>
+          <p *ngIf="conflict.room"><strong>Room:</strong> {{ conflict.room }}</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- No Conflicts Message -->
+  <div class="section no-conflict-section" *ngIf="conflictsDetected && conflicts.length === 0">
+    <div class="success-message">
+      <div class="success-icon">✓</div>
+      <h2>No Conflicts Detected!</h2>
+      <p>Your schedule is conflict-free and ready to use.</p>
+    </div>
+  </div>
+
+  <!-- Imported Data Table 
+  <div class="section" *ngIf="dataImported && exams.length > 0">
+    <h2>Imported Exams ({{ exams.length }})</h2>
+    <div class="table-wrapper">
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>Code</th>
+            <th>Subject ID</th>
+            <th>Title</th>
+            <th>Course</th>
+            <th>Instructor</th>
+            <th>Dept</th>
+            <th>Students</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr *ngFor="let exam of exams">
+            <td>{{ exam.code }}</td>
+            <td>{{ exam.subjectId }}</td>
+            <td>{{ exam.title }}</td>
+            <td>{{ exam.course }}</td>
+            <td>{{ exam.instructor }}</td>
+            <td>{{ exam.dept }}</td>
+            <td>{{ exam.oe }}</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </div> -->
+
+  <!-- Generated Schedule Table -->
+  <div class="section" *ngIf="scheduleGenerated && generatedSchedule.length > 0">
+    <h2>Generated Schedule ({{ generatedSchedule.length }} entries)</h2>
+    <div class="table-wrapper">
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>Code</th>
+            <th>Subject ID</th>
+            <th>Title</th>
+            <th>Course</th>
+            <th>Day</th>
+            <th>Time</th>
+            <th>Room</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr *ngFor="let item of generatedSchedule">
+            <td>{{ item.CODE }}</td>
+            <td>{{ item.SUBJECT_ID }}</td>
+            <td>{{ item.DESCRIPTIVE_TITLE }}</td>
+            <td>{{ item.COURSE }}</td>
+            <td>{{ item.DAY }}</td>
+            <td>{{ item.SLOT }}</td>
+            <td>{{ item.ROOM }}</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- Schedule Grid Visualization -->
+  <div class="section" *ngIf="scheduleGenerated && courses.length > 0">
+    <h2>Schedule Grid View</h2>
+    <div class="grid-wrapper">
+      <table class="schedule-grid">
+        <thead>
+          <tr>
+            <th class="course-header">Course/Section</th>
+            <th *ngFor="let time of timeSlots" class="time-header">{{ time }}</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr *ngFor="let course of courses">
+            <td class="course-cell">{{ course }}</td>
+            <td *ngFor="let time of timeSlots" 
+                class="schedule-cell"
+                [ngStyle]="{'background-color': scheduleGrid[course][time]?.color || '#ffffff', 'border': scheduleGrid[course][time] ? '1px solid #999' : '1px solid #ddd'}">
+              <span *ngIf="scheduleGrid[course][time]" class="cell-content">
+                {{ scheduleGrid[course][time].subjectId }}
+              </span>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- Empty State -->
+  <div class="empty-state" *ngIf="!dataImported">
+    <h2>📁 Get Started</h2>
+    <p>Upload a CSV file with exam data to begin</p>
+    <p style="font-size: 0.9em; color: #666;">CSV should contain: code, version, subjectId, title, course, lec, oe, dept, instructor</p>
+  </div>
+</div>
+
+
+
+<input type="file" (change)="onFileSelected($event)" accept=".xlsx, .xls" />
